@@ -3,6 +3,7 @@ import { getMonthRange } from "../util/date.js";
 import { toPaise } from "../util/money.js";
 import Investment from "../models/investment.model.js";
 import InvestmentTransaction from "../models/investmentTransaction.model.js";
+import SavingsGoal from "../models/savingsGoal.model.js";
 import ApiError from "../util/apiError.js";
 import { INVESTMENT_TRANSACTION_TYPES, INVESTMENT_TYPES, RECORD_SOURCES } from "../constants/finance.constants.js";
 
@@ -156,6 +157,26 @@ export const updateInvestment = async (
     return investment.save();
 };
 
+export const deleteInvestment = async (userId, investmentId) => {
+    const investment = await Investment.findOneAndDelete({
+        _id: investmentId,
+        userId,
+    });
+
+    if (!investment) {
+        throw new ApiError(404, "Investment not found");
+    }
+
+    await Promise.all([
+        InvestmentTransaction.deleteMany({ userId, investmentId: investment._id }),
+        SavingsGoal.deleteMany({ userId, investmentId: investment._id }),
+    ]);
+
+    return {
+        message: "Investment deleted successfully",
+        investmentId: investment._id.toString(),
+    };
+};
 
 export const recordInvestmentTransaction = async(userId, investmentId, data, source=RECORD_SOURCES[0]) => 
     {

@@ -172,3 +172,21 @@ export const updateSavingsGoal = async (
 
     return goal.save();
 };
+
+// 6. Delete a savings goal
+
+export const deleteSavingsGoal = async (userId, goalId) => {
+    const goal = await SavingsGoal.findOneAndDelete({
+        _id: goalId,
+        userId,
+    });
+
+    if (!goal) {
+        throw new ApiError(404, "Savings goal not found");
+    }
+
+    return {
+        message: "Savings goal deleted successfully",
+        goalId: goal._id.toString(),
+    };
+};

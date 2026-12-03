@@ -21,7 +21,57 @@ import { savingsGoalTools } from "./savingsGoal.tools.js";
 
 import { toRupees } from "../util/money.js";
 
-// All available tool definitions
+const formatTransaction = (record) => ({
+    id: record._id.toString(),
+    type: record.type,
+    category: record.category,
+    description: record.description,
+    amount: toRupees(record.amountInPaise),
+    currency: record.currency,
+    date: record.date,
+    paymentMethod: record.paymentMethod,
+});
+
+const formatInvestment = (investment) => ({
+    id: investment._id.toString(),
+    name: investment.name,
+    type: investment.type,
+    provider: investment.provider,
+    investmentMode: investment.investmentMode,
+    frequency: investment.frequency,
+    recurringAmount: toRupees(investment.recurringAmountInPaise ?? 0),
+    currentValue: investment.currentValueInPaise === undefined
+        ? undefined
+        : toRupees(investment.currentValueInPaise),
+    startDate: investment.startDate,
+    maturityDate: investment.maturityDate,
+    status: investment.status,
+    notes: investment.notes,
+    currency: investment.currency || "INR",
+});
+
+const formatSavingsGoal = (goal) => ({
+    id: goal._id.toString(),
+    name: goal.name,
+    description: goal.description,
+    investmentId: goal.investmentId.toString(),
+    targetAmount: toRupees(goal.targetAmountInPaise),
+    targetDate: goal.targetDate,
+    priority: goal.priority,
+    status: goal.status,
+});
+
+const formatBudget = (budget) => ({
+    id: budget._id.toString(),
+    category: budget.category,
+    month: budget.month,
+    year: budget.year,
+    limit: budget.limit ?? toRupees(budget.limitInPaise),
+    spent: budget.spent,
+    remaining: budget.remaining,
+    usedPercentage: budget.usedPercentage,
+    exceeded: budget.exceeded,
+});
 
 export const allTools = [
     ...analyticsTools,
@@ -31,177 +81,123 @@ export const allTools = [
     ...savingsGoalTools,
 ];
 
-// Tool name -> actual function mapping
-
 export const toolHandlers = new Map([
-
     [
         "get_financial_summary",
         (userId, args) =>
-            analyticsService.getFinancialSummary(
-                userId,
-                args
-            ),
+            analyticsService.getFinancialSummary(userId, args),
     ],
-
     [
         "get_category_expenses",
         (userId, args) =>
-            analyticsService.getCategoryExpenses(
-                userId,
-                args
-            ),
+            analyticsService.getCategoryExpenses(userId, args),
     ],
-
     [
         "get_investment_summary",
         (userId, args) =>
-            analyticsService.getInvestmentSummary(
-                userId,
-                args
-            ),
+            analyticsService.getInvestmentSummary(userId, args),
     ],
-
     [
         "get_transactions",
         async (userId, args) => {
-            const records =
-                await transactionService.getTransactions(
-                    userId,
-                    args
-                );
-
-            return records.map((record) => ({
-                id: record._id.toString(),
-                type: record.type,
-                category: record.category,
-                description: record.description,
-                amount: toRupees(record.amountInPaise),
-                currency: record.currency,
-                date: record.date,
-                paymentMethod: record.paymentMethod,
-            }));
+            const records = await transactionService.getTransactions(userId, args);
+            return records.map(formatTransaction);
         },
     ],
-
     [
         "get_investments",
-
         async (userId, args) => {
-
-            const investments =
-                await investmentService.getInvestments(
-                    userId,
-                    args
-                );
-
+            const investments = await investmentService.getInvestments(userId, args);
             return investments.map((investment) => ({
-                id: investment._id.toString(),
-
-                name: investment.name,
-
-                type: investment.type,
-
-                provider: investment.provider,
-
-                status: investment.status,
-
-                recurringAmount: toRupees(
-                    investment.recurringAmountInPaise ?? 0
-                ),
-
-                totalContributions: toRupees(
-                    investment.contributions ?? 0
-                ),
-
-                currency: "INR",
+                ...formatInvestment(investment),
+                totalContributions: toRupees(investment.contributions ?? 0),
             }));
         },
     ],
-
     [
         "get_budgets",
-        (userId, args) =>
-            budgetService.getBudgets(
-                userId,
-                args
-            ),
-    ],
-
-    [
-        "get_savings_goals",
-        (userId) =>
-            savingsGoalService.getSavingsGoals(userId),
-    ],
-    [
-        "create_savings_goal",
         async (userId, args) => {
-            const savingsGoal = await savingsGoalService.createSavingsGoal(userId, args);
-            return {
-                id: savingsGoal._id.toString(),
-                name: savingsGoal.name,
-                description: savingsGoal.description,
-                investmentId: savingsGoal.investmentId.toString(),
-                targetAmount: toRupees(savingsGoal.targetAmountInPaise),
-                targetDate: savingsGoal.targetDate,
-                priority: savingsGoal.priority,
-            };
+            const budgets = await budgetService.getBudgets(userId, args);
+            return budgets.map(formatBudget);
         },
     ],
-
+    [
+        "get_savings_goals",
+        async (userId) => {
+            const goals = await savingsGoalService.getSavingsGoals(userId);
+            return goals.map((goal) => ({
+                id: goal._id.toString(),
+                name: goal.name,
+                description: goal.description,
+                investmentId: goal.investmentId.toString(),
+                targetAmount: goal.targetAmount,
+                savedAmount: goal.savedAmount,
+                remainingAmount: goal.remainingAmount,
+                progressPercentage: goal.progressPercentage,
+                targetReached: goal.targetReached,
+                targetDate: goal.targetDate,
+                priority: goal.priority,
+                status: goal.status,
+            }));
+        },
+    ],
     [
         "add_expense",
-        (userId, args) =>
-            transactionService.createTransaction(
-                userId,
-                {
-                    ...args,
-                    type: "expense",
-                },
-                "ai"
+        async (userId, args) =>
+            formatTransaction(
+                await transactionService.createTransaction(
+                    userId,
+                    { ...args, type: "expense" },
+                    "ai"
+                )
             ),
     ],
-
     [
         "add_income",
-        (userId, args) =>
-            transactionService.createTransaction(
-                userId,
-                {
-                    ...args,
-                    type: "income",
-                },
-                "ai"
+        async (userId, args) =>
+            formatTransaction(
+                await transactionService.createTransaction(
+                    userId,
+                    { ...args, type: "income" },
+                    "ai"
+                )
             ),
+    ],
+    [
+        "update_transaction",
+        async (userId, args) => {
+            const { transactionId, ...data } = args;
+            return formatTransaction(
+                await transactionService.updateTransaction(userId, transactionId, data)
+            );
+        },
+    ],
+    [
+        "delete_transaction",
+        (userId, args) =>
+            transactionService.deleteTransaction(userId, args.transactionId),
     ],
     [
         "create_investment",
-
+        async (userId, args) =>
+            formatInvestment(
+                await investmentService.createInvestment(userId, args)
+            ),
+    ],
+    [
+        "update_investment",
         async (userId, args) => {
-            const investment =
-                await investmentService.createInvestment(
-                    userId,
-                    args
-                );
-
-            return {
-                id: investment._id.toString(),
-                name: investment.name,
-                type: investment.type,
-                provider: investment.provider,
-                investmentMode: investment.investmentMode,
-                frequency: investment.frequency,
-                recurringAmount: toRupees(
-                    investment.recurringAmountInPaise
-                ),
-                startDate: investment.startDate,
-                maturityDate: investment.maturityDate,
-                status: investment.status,
-                currency: investment.currency,
-            };
+            const { investmentId, ...data } = args;
+            return formatInvestment(
+                await investmentService.updateInvestment(userId, investmentId, data)
+            );
         },
     ],
-
+    [
+        "delete_investment",
+        (userId, args) =>
+            investmentService.deleteInvestment(userId, args.investmentId),
+    ],
     [
         "add_investment_contribution",
         (userId, args) =>
@@ -218,25 +214,51 @@ export const toolHandlers = new Map([
                 "ai"
             ),
     ],
-
     [
         "set_budget",
+        async (userId, args) =>
+            formatBudget(await budgetService.setBudget(userId, args)),
+    ],
+    [
+        "delete_budget",
         (userId, args) =>
-            budgetService.setBudget(userId, args),
+            budgetService.deleteBudget(userId, args.budgetId),
+    ],
+    [
+        "create_savings_goal",
+        async (userId, args) =>
+            formatSavingsGoal(
+                await savingsGoalService.createSavingsGoal(userId, args)
+            ),
+    ],
+    [
+        "update_savings_goal",
+        async (userId, args) => {
+            const { goalId, ...data } = args;
+            return formatSavingsGoal(
+                await savingsGoalService.updateSavingsGoal(userId, goalId, data)
+            );
+        },
+    ],
+    [
+        "delete_savings_goal",
+        (userId, args) =>
+            savingsGoalService.deleteSavingsGoal(userId, args.goalId),
     ],
 ]);
-
-// Initially, only enable read-only tools
 
 export const writeToolNames = new Set([
     "add_expense",
     "add_income",
+    "update_transaction",
+    "delete_transaction",
     "add_investment_contribution",
-    "set_budget",
     "create_investment",
+    "update_investment",
+    "delete_investment",
+    "set_budget",
+    "delete_budget",
     "create_savings_goal",
+    "update_savings_goal",
+    "delete_savings_goal",
 ]);
-
-// export const readOnlyTools = allTools.filter(
-//     (tool) => !writeToolNames.has(tool.function.name)
-// );

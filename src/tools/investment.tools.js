@@ -1,7 +1,11 @@
-import { INVESTMENT_FREQUENCIES, INVESTMENT_MODES, INVESTMENT_TYPES, PAYMENT_METHODS } from "../constants/finance.constants.js";
-import { defineTool } from "./toolHelper.js";
-
-// 2. Create a new investment account
+import {
+    INVESTMENT_FREQUENCIES,
+    INVESTMENT_MODES,
+    INVESTMENT_STATUS,
+    INVESTMENT_TYPES,
+    PAYMENT_METHODS,
+} from "../constants/finance.constants.js";
+import { defineTool, objectIdProperty } from "./toolHelper.js";
 
 export const createInvestmentTool = defineTool(
     "create_investment",
@@ -83,20 +87,18 @@ export const createInvestmentTool = defineTool(
 
 export const getInvestmentsTool = defineTool(
     "get_investments",
-     `Retrieve the user's investment and savings accounts,
+    `Retrieve the user's investment and savings accounts,
     including PPF, mutual funds, FD, stocks and their
     total recorded contributions and withdrawals.
     Use this to find an investment ID before recording
-    a contribution.`,
+    a contribution, updating, or deleting an account.`,
     {
-        type:{
+        type: {
             type: "string",
-            enum: [
-                ...INVESTMENT_TYPES,
-            ],
-        }
+            enum: [...INVESTMENT_TYPES],
+        },
     }
-)
+);
 
 export const addInvestmentContributionTool = defineTool(
     "add_investment_contribution",
@@ -109,11 +111,7 @@ export const addInvestmentContributionTool = defineTool(
     or get_investments. Never invent an investment ID.`,
 
     {
-        investmentId: {
-            type: "string",
-            pattern: "^[a-fA-F0-9]{24}$",
-            description: "Existing investment ObjectId",
-        },
+        investmentId: objectIdProperty("Existing investment ObjectId"),
 
         amount: {
             type: "number",
@@ -140,8 +138,94 @@ export const addInvestmentContributionTool = defineTool(
     ["investmentId", "amount"]
 );
 
+export const updateInvestmentTool = defineTool(
+    "update_investment",
+
+    `Update an existing investment or savings account.
+    First call get_investments to obtain the correct ID.
+    Never invent an investment ID.
+    Only include fields that should change.
+    Use this to change name, provider, recurring plan,
+    status, notes, or current value.`,
+
+    {
+        investmentId: objectIdProperty("Existing investment ObjectId"),
+
+        name: {
+            type: "string",
+            minLength: 1,
+        },
+
+        provider: {
+            type: "string",
+        },
+
+        investmentMode: {
+            type: "string",
+            enum: INVESTMENT_MODES,
+        },
+
+        recurringAmount: {
+            type: "number",
+            minimum: 0,
+            description: "Recurring investment amount in rupees",
+        },
+
+        frequency: {
+            type: "string",
+            enum: INVESTMENT_FREQUENCIES,
+        },
+
+        startDate: {
+            type: "string",
+            description: "ISO 8601 investment start date",
+        },
+
+        maturityDate: {
+            type: "string",
+            description: "ISO 8601 investment maturity date",
+        },
+
+        status: {
+            type: "string",
+            enum: INVESTMENT_STATUS,
+        },
+
+        currentValue: {
+            type: "number",
+            minimum: 0,
+            description: "Current market value in rupees",
+        },
+
+        notes: {
+            type: "string",
+            maxLength: 500,
+        },
+    },
+
+    ["investmentId"]
+);
+
+export const deleteInvestmentTool = defineTool(
+    "delete_investment",
+
+    `Permanently delete an investment or savings account.
+    Also removes its contribution history and any linked
+    savings goal. First call get_investments to obtain
+    the correct ID. Never invent an investment ID.
+    Use only when the user explicitly asks to delete.`,
+
+    {
+        investmentId: objectIdProperty("Existing investment ObjectId"),
+    },
+
+    ["investmentId"]
+);
+
 export const investmentTools = [
     createInvestmentTool,
     getInvestmentsTool,
     addInvestmentContributionTool,
+    updateInvestmentTool,
+    deleteInvestmentTool,
 ];

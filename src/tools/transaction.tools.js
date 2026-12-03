@@ -1,6 +1,7 @@
 import {
     defineTool,
     monthYearProperties,
+    objectIdProperty,
 } from "./toolHelper.js";
 
 import {
@@ -35,12 +36,17 @@ const commonProperties = {
     },
 };
 
+const allCategories = [
+    ...new Set([...INCOME_CATEGORIES, ...EXPENSE_CATEGORIES]),
+];
+
 export const getTransactionsTool = defineTool(
     "get_transactions",
 
     `Retrieve individual income and expense records.
     Use optional type, category, month and year filters.
     Returns at most 100 recent matching records.
+    Use this to find a transaction ID before update or delete.
     Use financial summary tools for complete totals.`,
 
     {
@@ -53,12 +59,7 @@ export const getTransactionsTool = defineTool(
 
         category: {
             type: "string",
-            enum: [
-                ...new Set([
-                    ...INCOME_CATEGORIES,
-                    ...EXPENSE_CATEGORIES,
-                ]),
-            ],
+            enum: allCategories,
         },
     }
 );
@@ -99,8 +100,52 @@ export const addIncomeTool = defineTool(
     ["amount", "category", "description"]
 );
 
+export const updateTransactionTool = defineTool(
+    "update_transaction",
+
+    `Update an existing income or expense record.
+    First call get_transactions to obtain the correct ID.
+    Never invent a transaction ID.
+    Only include fields that should change.`,
+
+    {
+        transactionId: objectIdProperty("Existing transaction ObjectId"),
+
+        type: {
+            type: "string",
+            enum: ["income", "expense"],
+        },
+
+        category: {
+            type: "string",
+            enum: allCategories,
+        },
+
+        ...commonProperties,
+    },
+
+    ["transactionId"]
+);
+
+export const deleteTransactionTool = defineTool(
+    "delete_transaction",
+
+    `Permanently delete an income or expense record.
+    First call get_transactions to obtain the correct ID.
+    Never invent a transaction ID.
+    Use only when the user explicitly asks to delete.`,
+
+    {
+        transactionId: objectIdProperty("Existing transaction ObjectId"),
+    },
+
+    ["transactionId"]
+);
+
 export const transactionTools = [
     getTransactionsTool,
     addExpenseTool,
     addIncomeTool,
+    updateTransactionTool,
+    deleteTransactionTool,
 ];

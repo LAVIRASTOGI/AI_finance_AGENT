@@ -64,6 +64,11 @@ router.patch(
     controller.updateInvestment
 );
 
+router.delete(
+    "/investments/:id",
+    controller.deleteInvestment
+);
+
 router.post(
     "/investments/:id/transactions",
     controller.recordInvestmentTransaction
@@ -129,6 +134,11 @@ router.get(
 router.patch(
     "/savings-goals/:id",
     controller.updateSavingsGoal
+);
+
+router.delete(
+    "/savings-goals/:id",
+    controller.deleteSavingsGoal
 );
 
 router.post(

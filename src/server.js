@@ -9,7 +9,7 @@ try {
     await initializeModels();
     const port = Number(process.env.PORT || 5000);
     const host = process.env.HOST || "127.0.0.1";
-    createApp().listen(port, host, () => console.log(`FinAgent AI listening on ${host}:${port}`));
+    createApp().listen(port, "0.0.0.0", () => console.log(`FinAgent AI listening on ${host}:${port}`));
 } catch (error) {
     console.error("Server startup failed:", error.message);
     process.exitCode = 1;

@@ -36,3 +36,9 @@ export const monthYearProperties = {
         description: "Four-digit calendar year",
     },
 };
+
+export const objectIdProperty = (description) => ({
+    type: "string",
+    pattern: "^[a-fA-F0-9]{24}$",
+    description,
+});

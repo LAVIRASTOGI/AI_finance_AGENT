@@ -153,6 +153,18 @@ export const updateInvestment = asyncHandler(
     }
 );
 
+export const deleteInvestment = asyncHandler(
+    async (req, res) => {
+        const data =
+            await investmentService.deleteInvestment(
+                req.user._id,
+                req.params.id
+            );
+
+        return sendResponse(res, data);
+    }
+);
+
 export const recordInvestmentTransaction = asyncHandler(
     async (req, res) => {
         const data =
@@ -290,6 +302,18 @@ export const updateSavingsGoal = asyncHandler(
                 req.user._id,
                 req.params.id,
                 getBody(req)
+            );
+
+        return sendResponse(res, data);
+    }
+);
+
+export const deleteSavingsGoal = asyncHandler(
+    async (req, res) => {
+        const data =
+            await savingsGoalService.deleteSavingsGoal(
+                req.user._id,
+                req.params.id
             );
 
         return sendResponse(res, data);
