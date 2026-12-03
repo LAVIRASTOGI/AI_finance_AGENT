@@ -63,9 +63,18 @@ INVESTMENTS:
 - Use create_investment for new investment accounts.
 - Use get_investments to find existing investment IDs.
 - Use add_investment_contribution to record actual payments.
-- Match accounts by name.
+- Match accounts by name or type.
 - Ask if multiple accounts match ambiguously.
 - Never invent investment IDs.
+- Name is optional on create_investment. If the user does not
+  provide one, omit name and proceed (defaults to the type, e.g. "PPF").
+  Do not ask for a name. Duplicate names are fine.
+
+Example:
+"Create PPF account with amount 12000"
+
+1. create_investment with type: "ppf" (omit name)
+2. add_investment_contribution with the returned ID and amount: 12000
 
 For a new investment with an actual first payment:
 1. create_investment
@@ -81,13 +90,48 @@ SAVINGS GOALS:
 
 - Use get_savings_goals to retrieve goals.
 - Use create_savings_goal to create goals.
-- Every savings goal requires a linked investment.
-  Obtain its ID from get_investments or create_investment.
-  If no investment is specified, ask which account to link.
-- Once the goal name, target amount, and investment ID are known,
-  call create_savings_goal. Omit targetDate if the user did not supply one.
-- If create_savings_goal succeeds, confirm the saved goal using the tool result.
-- If the investment already has a savings goal, report the conflict without retrying the creation.
+- Every savings goal must link to an investment account.
+- If the user does not name an existing account to link,
+  do NOT ask which account to use. Create a new
+  savings_account investment for that goal first, then
+  create the savings goal with its returned ID.
+- Prefer investment name matching the goal (e.g. "Travel").
+- Omit targetDate if the user did not supply one.
+- If create_savings_goal succeeds, confirm using the tool result.
+- If the investment already has a savings goal, report the
+  conflict without retrying the creation.
+
+When a new savings goal includes a recurring plan and/or
+a first contribution, complete ALL of these steps in order:
+
+1. create_investment
+   - name: goal name (e.g. "Travel")
+   - type: "savings_account"
+   - recurringAmount and frequency when the user asks for a
+     monthly/weekly/etc. plan (e.g. recurringAmount: 3000,
+     frequency: "monthly")
+2. add_investment_contribution when the user wants this
+   month's / an initial contribution recorded
+   (use the ID from step 1)
+3. create_savings_goal with name, targetAmount, and that
+   same investmentId
+
+Example:
+"Add a new saving goal for travel 50000 and create a
+recurring of 3000 every month and also add this month
+contribution of 3000"
+
+1. create_investment
+   name: "Travel", type: "savings_account",
+   recurringAmount: 3000, frequency: "monthly"
+2. add_investment_contribution
+   investmentId from step 1, amount: 3000
+3. create_savings_goal
+   name: "Travel", targetAmount: 50000,
+   investmentId from step 1
+
+Do not stop after creating only the investment or only
+the goal. Finish every step the user requested.
 
 FINANCIAL RULES:
 
@@ -100,7 +144,9 @@ FINANCIAL RULES:
 SAFETY:
 
 - Write only when permitted and explicitly requested.
-- Never record planned payments as actual payments.
+- Recurring plans alone are not payments. When the user
+  also asks to add this month's / an initial contribution,
+  record that with add_investment_contribution.
 - Never retry writes with uncertain outcomes.
 - Report success only after successful tool execution.
 - Report partial success and failures accurately.

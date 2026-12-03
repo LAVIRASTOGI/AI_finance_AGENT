@@ -6,14 +6,25 @@ import InvestmentTransaction from "../models/investmentTransaction.model.js";
 import ApiError from "../util/apiError.js";
 import { INVESTMENT_TRANSACTION_TYPES, INVESTMENT_TYPES, RECORD_SOURCES } from "../constants/finance.constants.js";
 
+const defaultInvestmentName = (type) =>
+    String(type || "other")
+        .split("_")
+        .map((part) => part.toUpperCase())
+        .join(" ");
+
 // 1. Create an investment account
 export const createInvestment = async (
     userId,
     data
 ) => {
+    const name =
+        typeof data.name === "string" && data.name.trim()
+            ? data.name.trim()
+            : defaultInvestmentName(data.type);
+
     return Investment.create({
         userId,
-        name: data.name,
+        name,
         type: data.type,
         provider: data.provider,
         investmentMode: data.investmentMode,
@@ -80,24 +91,21 @@ export const getInvestments = async (userId ,filter) => {
 
     const investments = await Investment.find(query).lean();
 
-     if(!investments || investments.length === 0) {
-        throw new ApiError(404, "No investments found");
+    if (!investments.length) {
+        return [];
     }
 
-    return Promise.all(    
-     investments.map(async(investment) => {
-        const totals = await getInvestmentTotals(userId, investment._id);
-        return {
-            ...investment,
-            contributions: totals.contributions,
-            withdrawals: totals.withdrawals,
-            netContributions: totals.netContributions,
-        }
-    
-        }
-
-     )
-    )
+    return Promise.all(
+        investments.map(async (investment) => {
+            const totals = await getInvestmentTotals(userId, investment._id);
+            return {
+                ...investment,
+                contributions: totals.contributions,
+                withdrawals: totals.withdrawals,
+                netContributions: totals.netContributions,
+            };
+        })
+    );
 }
 
 // 5. Update investment information

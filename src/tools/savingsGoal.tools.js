@@ -23,6 +23,12 @@ export const createSavingsGoalTool = defineTool(
     A target date is optional. If the user did not
     provide one, omit targetDate and create the goal.
 
+    If the user did not specify an existing account,
+    first call create_investment (type savings_account,
+    name matching the goal) and use that returned ID.
+    Do not ask which account to link when creating a
+    brand-new goal.
+
     For an existing account, first call
     get_investments to obtain the correct ID.
 
@@ -31,11 +37,10 @@ export const createSavingsGoalTool = defineTool(
 
     Never invent an investment ID.
 
-    If multiple investments match the request,
-    ask the user which one to use.
-
     Creating a savings goal does not record
-    any investment contribution or transfer money.`,
+    any investment contribution or transfer money.
+    Record contributions separately with
+    add_investment_contribution.`,
 
     {
         name: {

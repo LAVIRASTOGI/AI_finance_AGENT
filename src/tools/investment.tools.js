@@ -7,21 +7,32 @@ export const createInvestmentTool = defineTool(
     "create_investment",
 
     `Create a new investment or savings account for the user,
-    such as a mutual fund SIP, PPF, FD, RD or stocks.
+    such as a mutual fund SIP, PPF, FD, RD, stocks, or a
+    savings_account used to back a savings goal.
 
-    Use this tool when the user explicitly wants to create
-    a new investment account or plan.
+    Use this tool when the user wants a new investment
+    account/plan, or when a new savings goal needs a linked
+    account and none was specified.
+
+    For monthly/weekly recurring plans, set recurringAmount
+    and frequency (e.g. 3000 + monthly). That only stores
+    the plan — it does not record a payment.
 
     This only creates an investment account in the database.
-    It does not transfer money, purchase investments or
-    record an investment contribution.
+    It does not transfer money or record a contribution.
+    Call add_investment_contribution separately for any
+    actual payment / this month's contribution.
 
-    If the investment name is missing, ask the user for it.`,
+    Name is optional. If the user does not give a name,
+    omit it — the system defaults to the type label (e.g. "PPF").
+    For savings goals, prefer naming the account after the
+    goal (e.g. "Travel"). Duplicate names are allowed.
+    Do not ask for a name.`,
 
     {
         name: {
             type: "string",
-            description: "Name of the investment account",
+            description: "Optional account name. Omit to use the type label (e.g. PPF).",
             minLength: 1,
         },
 
@@ -67,7 +78,7 @@ export const createInvestmentTool = defineTool(
         },
     },
 
-    ["name", "type"]
+    ["type"]
 );
 
 export const getInvestmentsTool = defineTool(
@@ -91,9 +102,11 @@ export const addInvestmentContributionTool = defineTool(
     "add_investment_contribution",
 
     `Record an investment contribution already made by
-    the user. This does not transfer or invest real money.
-    Use an investment ID returned by get_investments.
-    Never invent an investment ID.`,
+    the user (including this month's / initial payment
+    toward a savings goal). This does not transfer or
+    invest real money.
+    Use an investment ID returned by create_investment
+    or get_investments. Never invent an investment ID.`,
 
     {
         investmentId: {

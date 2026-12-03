@@ -11,16 +11,32 @@ export function createApp() {
     const app = express();
     const origins = (process.env.FRONTEND_URL || "http://localhost:3000").split(",").map((value) => value.trim());
     app.disable("x-powered-by");
-    app.use(cors({ origin: origins, credentials: true, maxAge: 600 }));
+    app.use(cors({
+        // No Origin header = native mobile / server clients — allow those through.
+        origin(origin, callback) {
+            if (!origin || origins.includes(origin)) return callback(null, true);
+            return callback(null, false);
+        },
+        credentials: true,
+        maxAge: 600,
+        allowedHeaders: ["Content-Type", "Authorization", "X-FinAgent-Client"],
+        exposedHeaders: ["Set-Cookie"],
+    }));
     app.use((req, res, next) => {
-        const origin = req.get("origin");
         const changesState = !["GET", "HEAD", "OPTIONS"].includes(req.method);
-        if (changesState && ((origin && !origins.includes(origin)) ||
-            (getCookieToken(req) && req.get("x-finagent-client") !== "web"))) {
+        if (!changesState) return next();
+
+        const client = req.get("x-finagent-client");
+        // Mobile apps authenticate with Bearer tokens — skip browser CSRF checks.
+        if (client === "native") return next();
+
+        const origin = req.get("origin");
+        if ((origin && !origins.includes(origin)) || (getCookieToken(req) && client !== "web")) {
             return res.status(403).json({ success: false, message: "Request origin is not allowed" });
         }
         next();
     });
+
     app.use(express.json({ limit: "100kb" }));
 
     app.get("/api/health", (req, res) => {

@@ -141,11 +141,12 @@ export const toolHandlers = new Map([
                 id: savingsGoal._id.toString(),
                 name: savingsGoal.name,
                 description: savingsGoal.description,
+                investmentId: savingsGoal.investmentId.toString(),
                 targetAmount: toRupees(savingsGoal.targetAmountInPaise),
                 targetDate: savingsGoal.targetDate,
                 priority: savingsGoal.priority,
-            }
-        }
+            };
+        },
     ],
 
     [
