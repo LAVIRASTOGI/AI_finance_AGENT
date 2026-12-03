@@ -6,6 +6,7 @@ import Budget from "./budget.model.js";
 import SavingsGoal from "./savingsGoal.model.js";
 import Conversation from "./conversation.model.js";
 import AgentLog from "./agentLog.model.js";
+import Session from "./session.model.js";
 
 const models = [
     User,
@@ -16,6 +17,7 @@ const models = [
     SavingsGoal,
     Conversation,
     AgentLog,
+    Session,
 ];
 
 export const initializeModels = async () => {

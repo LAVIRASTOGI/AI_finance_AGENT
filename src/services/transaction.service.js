@@ -55,7 +55,7 @@ export const getTransactions = (userId,filters)=>{
             filters.year
         );
 
-        query.date = { $gte: start, $lte: end };
+        query.date = { $gte: start, $lt: end };
     }
 
     return Transaction.find(query).sort({date:-1}).limit(100).lean();

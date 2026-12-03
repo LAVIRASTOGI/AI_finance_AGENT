@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { getMonthRange } from "../util/date.js";
 import { toPaise } from "../util/money.js";
 import Investment from "../models/investment.model.js";
 import InvestmentTransaction from "../models/investmentTransaction.model.js";
@@ -166,13 +167,6 @@ export const recordInvestmentTransaction = async(userId, investmentId, data, sou
         );
 
     }
-       console.log("Recording investment transaction:", {
-        userId,
-        investmentId,
-        data,
-        source,
-        
-    },data.paymentMethod);
         return InvestmentTransaction.create({
         userId,
         investmentId,

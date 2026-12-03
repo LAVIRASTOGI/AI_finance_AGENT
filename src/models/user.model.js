@@ -23,6 +23,8 @@ const userSchema = new mongoose.Schema(
             select: false,
         },
 
+        passwordVersion: { type: Number, default: 0, select: false },
+
         currency: {
             type: String,
             enum: ["INR"],

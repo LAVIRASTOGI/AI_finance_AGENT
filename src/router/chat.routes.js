@@ -1,10 +1,10 @@
 import { chat } from "../controllers/chat.controller.js";
-import { devAuth } from "../middlewares/devAuth.middleware.js";
+import { requireAuth } from "../middlewares/auth.middleware.js";
 import express from "express";
 
 
 const router = express.Router();
 
-router.post("/", devAuth, chat);
+router.post("/", requireAuth, chat);
 
 export default router;

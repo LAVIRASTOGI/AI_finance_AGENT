@@ -4,14 +4,12 @@ import * as controller
     from "../controllers/finance.controller.js";
 
 import {
-    devAuth,
-} from "../middlewares/devAuth.middleware.js";
+    requireAuth,
+} from "../middlewares/auth.middleware.js";
 
 const router = express.Router();
 
-// Apply temporary authentication to all financial APIs
-
-router.use(devAuth);
+router.use(requireAuth);
 
 // ================================
 // TRANSACTIONS

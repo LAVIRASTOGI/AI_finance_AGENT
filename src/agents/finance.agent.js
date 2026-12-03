@@ -258,11 +258,6 @@ export const runFinanceAgent = async (
             });
 
             console.log(
-                "Assistant content:",
-                assistantMessage.content
-            );
-
-            console.log(
                 "Requested tools:",
                 toolCalls.map(
                     (call) => call.function.name
@@ -383,7 +378,7 @@ export const runFinanceAgent = async (
                     console.error(
                         "Tool execution failed:",
                         toolName,
-                        error
+                        error.name
                     );
 
                     const statusCode =
@@ -406,11 +401,6 @@ export const runFinanceAgent = async (
                     };
                 }
 
-                console.log(
-                    "Tool result:",
-                    JSON.stringify(result, null, 2)
-                );
-
                 // ==================================
                 // 14. STORE EXECUTION DETAILS
                 // ==================================
@@ -431,7 +421,7 @@ export const runFinanceAgent = async (
                     console.error(
                         "Tool failed:",
                         toolName,
-                        getErrorMessage(result)
+                        result.statusCode ?? "failed"
                     );
                 }
 
@@ -479,7 +469,7 @@ export const runFinanceAgent = async (
 
         console.error(
             "Finance agent error:",
-            error
+            error.name
         );
 
         return buildAgentResponse({
